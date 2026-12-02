@@ -1,0 +1,75 @@
+bug.gd
+extends CharacterBody2D
+
+# --------- PROPIEDADES Y ESTADO ---------- #
+@export var speed: float = 80.0
+@export var jump_force: float = -200.0
+@export var health: int = 1
+@export var score_value: int = 100
+
+@onready var bug_sprite = $AnimatedSprite2D
+@onready var death_particles = $DeathParticles
+@onready var edge_ray_cast = $EdgeCheckRayCast # Referencia al RayCast2D
+
+var direction: int = -1
+var is_dead := false
+var is_hit := false
+
+func _ready() -> void:
+	add_to_group("enemies") 
+	if bug_sprite:
+		bug_sprite.play("Walk") 
+		bug_sprite.flip_h = false 
+		if is_instance_valid(edge_ray_cast):
+			# Inicializa el RayCast para que mire a la izquierda
+			edge_ray_cast.target_position.x = -abs(edge_ray_cast.target_position.x)
+
+
+func _physics_process(delta: float) -> void:
+	if is_dead:
+		return
+
+	# Aplicar gravedad
+	if not is_on_floor():
+		velocity.y += ProjectSettings.get_setting("physics/2d/default_gravity") * delta 
+
+	# --- LÓGICA DE SALTO CONDICIONAL (Solo chequea en el piso) ---
+	if is_on_floor() and not is_hit:
+		
+		# 1. DETECCIÓN DE HUECO (RayCast)
+		if is_instance_valid(edge_ray_cast) and not edge_ray_cast.is_colliding():
+			# ... entonces hay un borde. ¡EJECUTAR SALTO!
+			velocity.y = jump_force
+			
+		# Nota: velocity.x se ajusta AHORA fuera de este bloque.
+		
+	# --- APLICAR VELOCIDAD HORIZONTAL (Fuera del chequeo de is_on_floor) ---
+	
+	if not is_hit:
+		# La velocidad se aplica CONTINUAMENTE, incluso en el aire.
+		if bug_sprite.flip_h:
+			# Mira a la derecha -> Mueve a la derecha
+			velocity.x = speed
+		else:
+			# Mira a la izquierda -> Mueve a la izquierda
+			velocity.x = -speed
+	else:
+		# Si está golpeado (is_hit), detener el movimiento horizontal inmediatamente.
+		velocity.x = 0.0
+
+	move_and_slide()
+
+	# --- LÓGICA DE VOLTEO AL CHOCAR CON PARED (MANTENIDO Y CORREGIDO) ---
+	if is_on_wall():
+		if bug_sprite.flip_h:
+			bug_sprite.flip_h = false
+			# Voltear la dirección del RayCast a la izquierda
+			if is_instance_valid(edge_ray_cast):
+				edge_ray_cast.target_position.x = -abs(edge_ray_cast.target_position.x) 
+		else:
+			bug_sprite.flip_h = true
+			# Voltear la dirección del RayCast a la derecha
+			if is_instance_valid(edge_ray_cast):
+				edge_ray_cast.target_position.x = abs(edge_ray_cast.target_position.x) 
+
+# El resto de tu código original (take_damage, die, _on_body_entered) se mantiene inalterado.

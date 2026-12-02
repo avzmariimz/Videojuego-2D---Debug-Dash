@@ -1,0 +1,26 @@
+GameManager.gd
+# This script is an autoload, that can be accessed from any other script!
+
+extends Node2D
+
+var score : int = 0
+
+# Adds 1 to score variable
+func add_score():
+	score += 1
+
+# Loads next level
+func load_next_level(next_scene : PackedScene):
+	get_tree().change_scene_to_packed(next_scene)
+	
+	
+	
+	# Archivo de script principal o de jugador
+var puntos = 0 # Variable para almacenar la puntuación
+
+# Función para incrementar la puntuación
+func _incrementar_puntos():
+	puntos += 1 # Incrementa la puntuación en 1
+	$UI/LabelPuntos.text = "Puntos: " + str(puntos) # Actualiza el texto del Label
+
+# También puedes llamar a esta función desde otra parte de tu código, por ejemplo, al ganar una partida.

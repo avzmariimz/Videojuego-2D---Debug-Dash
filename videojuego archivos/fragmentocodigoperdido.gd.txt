@@ -1,0 +1,55 @@
+fragmentocodigoperdido.gd
+extends Area2D
+
+# --- PROPIEDADES DE ANIMACIÓN HOVER (Tomado de Coin) ---
+@export var amplitude := 4 # Altura del flotado
+@export var frequency := 5 # Velocidad del flotado
+
+var time_passed = 0.0
+var initial_position := Vector2.ZERO
+
+# --- PROPIEDADES DE COLECCIÓN ---
+const FRAGMENT_SCORE = 50 # Puntos base que otorga este fragmento (se puede ajustar)
+
+func _ready():
+	# Guarda la posición inicial para el hover
+	initial_position = position
+	
+	# 1. Asegura que el nodo esté en el grupo "Fragmentos"
+	add_to_group("Fragmentos") 
+	
+	# 2. Conecta la señal body_entered del Area2D (puedes hacerlo en el editor o aquí)
+	body_entered.connect(_on_body_entered)
+
+func _process(delta):
+	hover(delta) # Llama a la función de animación de flotación
+
+# --- ANIMACIÓN Y MOVIMIENTO ---
+
+func hover(delta: float):
+	time_passed += delta
+	
+	# Usa la función seno para crear el movimiento de subida y bajada
+	var new_y = initial_position.y + amplitude * sin(frequency * time_passed)
+	position.y = new_y
+
+# --- DETECCIÓN Y COLECCIÓN ---
+
+func _on_body_entered(body: Node2D):
+	# Verifica si el cuerpo que entró es el jugador (asumiendo que está en el grupo "player")
+	if body.is_in_group("player"): 
+		collect()
+
+func collect():
+	# 1. Notificar a GameManager, usando la función de fragmentos (más apropiada para el contador)
+	GameManager.collect_fragment(FRAGMENT_SCORE) 
+	
+	# 2. Reproducir efecto visual/sonoro (simulando los tweens y sonidos de la moneda)
+	# TODO: AudioManager.fragment_pickup_sfx.play() 
+	
+	var tween = create_tween()
+	tween.tween_property(self, "scale", Vector2.ZERO, 0.1) # Hace que el fragmento se encoja
+	await tween.finished
+	
+	# 3. Eliminar el fragmento de código de la escena
+	queue_free()

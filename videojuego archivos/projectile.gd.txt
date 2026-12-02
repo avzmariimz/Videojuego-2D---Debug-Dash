@@ -1,0 +1,57 @@
+projectile.gd
+extends Area2D
+
+@export var speed: float = 600.0 # Velocidad del proyectil
+var direction: Vector2 = Vector2.RIGHT # Dirección inicial (será asignada por el Player)
+
+@onready var anim_sprite = $AnimatedSprite2D # Usa AnimatedSprite2D para animación
+@onready var impact_particles = $ImpactParticles # Partículas de impacto (opcional)
+
+# Función llamada por el Player para iniciar el movimiento
+func start(dir_x: float) -> void:
+	direction = Vector2(dir_x, 0).normalized()
+	if anim_sprite:
+		anim_sprite.flip_h = dir_x < 0
+		# reproducir anim de vuelo si tienes
+		if anim_sprite.has_animation("Fly"):
+			anim_sprite.play("Fly")
+
+func _physics_process(_delta: float) -> void:
+	# Mueve el proyectil
+	position += direction * speed * _delta
+
+
+# --- Detección de Colisiones (Hitbox y Cuerpo Sólido) ---
+
+# Si entra en área (ej. hitbox de Area2D del enemigo)
+func _on_area_entered(area: Area2D) -> void:
+	if area.is_in_group("enemies"):
+		if area.has_method("take_damage"):
+			area.take_damage(1)
+		
+		if impact_particles:
+			impact_particles.emitting = true
+		queue_free()
+		return
+
+
+# Si entra en cuerpo (ej. CharacterBody2D o StaticBody2D)
+func _on_body_entered(body: Node2D) -> void:
+	# 1. Golpe a CharacterBody2D (enemigo)
+	if body.is_in_group("enemies"):
+		if body.has_method("take_damage"):
+			body.take_damage(1)
+		if impact_particles:
+			impact_particles.emitting = true
+		queue_free()
+		return
+		
+	# 2. Detección de Sólidos (Plataformas/Paredes)
+	elif body is StaticBody2D or body is TileMap: 
+		if impact_particles:
+			impact_particles.emitting = true
+		queue_free()
+		return
+
+	# Fallback (si colisiona con algo inesperado)
+	queue_free()
